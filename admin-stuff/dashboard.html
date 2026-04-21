@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | IETD Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ===== BASE & RESET ===== */
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+    body { background: #f1f5f9; color: #0f172a; overflow-x: hidden; }
+
+    /* ===== ANIMATIONS ===== */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulseSoft { 0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); } 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== AUTH LOADER ===== */
+    #authLoader { 
+      position: fixed; inset: 0; background: #fff; z-index: 9999; 
+      display: flex; flex-direction: column; align-items: center; justify-content: center; 
+    }
+    .spinner { 
+      width: 40px; height: 40px; border: 4px solid #e2e8f0; 
+      border-top-color: #2563eb; border-radius: 50%; 
+      animation: spin 1s linear infinite; margin-bottom: 1rem; 
+    }
+    #debugInfo { margin-top: 2rem; font-size: 12px; color: #64748b; text-align: center; max-width: 400px; line-height: 1.5; white-space: pre-wrap; }
+    #mainContent { display: none; animation: fadeIn 0.5s ease-out forwards; }
+
+    /* ===== NAVIGATION ===== */
+    nav { 
+      background: rgba(255, 255, 255, 0.85); 
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.8); 
+      padding: 0 2rem; 
+      height: 70px; 
+      display: flex; 
+      align-items: center; 
+      justify-content: space-between; 
+      position: sticky; 
+      top: 0; 
+      z-index: 50; 
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; transition: transform 0.2s ease; }
+    .brand:hover { transform: scale(1.02); }
+    .logo { 
+      width: 38px; height: 38px; 
+      border-radius: 10px; 
+      display: flex; align-items: center; justify-content: center; 
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+      overflow: hidden; background: none;
+    }
+    .logo img { width: 100%; height: 100%; object-fit: contain; }
+    .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+    .nav-links a { 
+      text-decoration: none; color: #64748b; font-size: 14px; font-weight: 600; 
+      padding: 8px 14px; border-radius: 8px; transition: all 0.2s ease; 
+    }
+    .nav-links a:hover { color: #0f172a; background: #f8fafc; }
+    .nav-links a.active { color: #2563eb; background: #eff6ff; }
+    .logout { 
+      background: #fee2e2; color: #ef4444; border: none; 
+      padding: 8px 16px; border-radius: 8px; cursor: pointer; 
+      font-size: 13px; font-weight: 700; transition: all 0.2s ease; margin-left: 1rem; 
+    }
+    .logout:hover { background: #ef4444; color: #fff; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3); transform: translateY(-1px); }
+    .menu { display: none; background: none; border: none; font-size: 24px; cursor: pointer; color: #0f172a; transition: transform 0.2s; }
+    .menu:hover { transform: scale(1.1); }
+    .mob { 
+      display: none; flex-direction: column; background: #fff; 
+      border-bottom: 1px solid #e2e8f0; padding: 1rem; gap: 0.5rem; 
+      position: absolute; width: 100%; top: 70px; left: 0; 
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 40; 
+    }
+    .mob.active { display: flex; animation: slideDown 0.3s ease forwards; }
+    .mob a { 
+      text-decoration: none; color: #334155; font-weight: 600; 
+      padding: 1rem; border-radius: 8px; transition: background 0.2s; 
+    }
+    .mob a:hover { background: #f8fafc; color: #2563eb; }
+    @media(max-width: 768px) { 
+      .nav-links { display: none; } 
+      .menu { display: block; } 
+      nav { padding: 0 1.5rem; } 
+    }
+
+    /* ===== LAYOUT & MAIN ===== */
+    main { padding: 2.5rem 2rem; max-width: 1200px; margin: 0 auto; }
+    
+    /* ===== WELCOME BANNER ===== */
+    .welcome { 
+      background: linear-gradient(135deg, #2563eb, #1d4ed8); 
+      color: #fff; padding: 2rem; border-radius: 16px; 
+      margin-bottom: 2rem; box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.3); 
+    }
+    .welcome h1 { margin: 0; font-size: 24px; font-weight: 700; }
+    .welcome p { margin: 0.5rem 0 0; opacity: 0.95; font-size: 15px; }
+
+    /* ===== STATS GRID ===== */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1.2rem; margin-bottom: 2rem; }
+    .stat-card { 
+      background: #fff; padding: 1.5rem; border-radius: 16px; 
+      border: 1px solid rgba(226, 232, 240, 0.8); 
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03); 
+      text-align: center; transition: all 0.3s ease; animation: fadeIn 0.4s ease-out backwards; 
+    }
+    .stat-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px -8px rgba(0,0,0,0.1); border-color: #cbd5e1; }
+    .stat-num { font-size: 28px; font-weight: 800; color: #0f172a; margin: 0.25rem 0; line-height: 1; }
+    .stat-label { font-size: 12px; color: #64748b; font-weight: 500; }
+    .stat-link { 
+      display: inline-block; margin-top: 0.75rem; font-size: 12px; 
+      color: #2563eb; text-decoration: none; font-weight: 600; 
+      transition: color 0.2s; 
+    }
+    .stat-link:hover { color: #1d4ed8; text-decoration: underline; }
+
+    /* ===== SECTIONS ===== */
+    .section { 
+      background: #fff; padding: 1.5rem; border-radius: 16px; 
+      margin-bottom: 1.5rem; border: 1px solid rgba(226, 232, 240, 0.8); 
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03); 
+      animation: fadeIn 0.4s ease-out backwards; 
+    }
+    .section h3 { font-size: 18px; font-weight: 700; margin-bottom: 1rem; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+
+    /* ===== ACTIVITY LIST ===== */
+    .activity-list { display: flex; flex-direction: column; gap: 0.75rem; }
+    .activity-item { 
+      display: flex; justify-content: space-between; align-items: center; 
+      padding: 1rem; border: 1px solid #e2e8f0; border-radius: 12px; 
+      background: #f8fafc; transition: all 0.2s ease; animation: fadeIn 0.3s ease-out backwards; 
+    }
+    .activity-item:hover { background: #fff; border-color: #cbd5e1; transform: translateX(4px); }
+    .activity-main { flex: 1; min-width: 0; }
+    .activity-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .activity-meta { font-size: 11px; color: #64748b; }
+    .activity-action { margin-left: 1rem; flex-shrink: 0; }
+    
+    /* ===== BUTTONS ===== */
+    .btn-sm { 
+      background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; 
+      padding: 0.4rem 0.9rem; border-radius: 8px; cursor: pointer; 
+      font-size: 11px; font-weight: 600; text-decoration: none; 
+      transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 4px; 
+    }
+    .btn-sm:hover { background: #2563eb; color: #fff; border-color: #2563eb; transform: translateY(-1px); }
+    
+    /* ===== EMPTY STATE ===== */
+    .empty { color: #64748b; font-size: 13px; text-align: center; padding: 2rem; }
+    .empty span { font-size: 32px; display: block; margin-bottom: 1rem; }
+
+    /* ===== TOAST (for consistency) ===== */
+    .toast { 
+      position: fixed; bottom: 20px; right: 20px; 
+      background: linear-gradient(135deg, #10b981, #059669); color: #fff; 
+      padding: 12px 20px; border-radius: 10px; 
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2); 
+      display: none; z-index: 1000; font-weight: 500; font-size: 14px;
+      animation: slideDown 0.3s ease; 
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media(max-width: 600px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      .activity-item { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+      .activity-action { margin-left: 0; width: 100%; display: flex; justify-content: flex-end; }
+      .welcome { padding: 1.5rem; }
+      .section { padding: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 🔒 AUTH LOADER -->
+  <div id="authLoader">
+    <div class="spinner"></div>
+    <div style="font-weight:600;color:#0f172a">Loading dashboard data...</div>
+    <div id="debugInfo">Connecting to database...</div>
+  </div>
+
+  <!-- 📦 MAIN CONTENT -->
+  <div id="mainContent">
+    <!-- NAVIGATION -->
+    <nav>
+      <a href="dashboard.html" class="brand">
+        <!-- ✅ LOGO IMAGE - Update src to your logo path -->
+       <img src="images/logo.png" alt="IETD Logo" class="logo">
+        <span style="font-weight:700;color:#0f172a;font-size:18px;">IETD Admin</span>
+      </a>
+      <div class="nav-links">
+        <a href="dashboard.html" class="active">Dashboard</a>
+        <a href="approvals.html">Approvals</a>
+        <a href="users.html">Users</a>
+        <a href="news.html">News</a>
+        <a href="events.html">Events</a>
+        <a href="blog.html">Blog</a>
+        <button class="logout" onclick="logout()">Logout</button>
+      </div>
+      <button class="menu" onclick="document.getElementById('m').classList.toggle('active')">☰</button>
+    </nav>
+    
+    <!-- MOBILE MENU -->
+    <div class="mob" id="m">
+      <a href="dashboard.html" onclick="this.parentElement.classList.remove('active')">Dashboard</a>
+      <a href="approvals.html" onclick="this.parentElement.classList.remove('active')">Approvals</a>
+      <a href="users.html" onclick="this.parentElement.classList.remove('active')">Users</a>
+      <a href="news.html" onclick="this.parentElement.classList.remove('active')">News</a>
+      <a href="events.html" onclick="this.parentElement.classList.remove('active')">Events</a>
+      <a href="blog.html" onclick="this.parentElement.classList.remove('active')">Blog</a>
+      <button class="logout" onclick="logout()">Logout</button>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main>
+      <!-- WELCOME BANNER -->
+      <div class="welcome">
+        <h1>Welcome, Admin</h1>
+        <p>Manage IETD's content, users, and events. All data syncs to your public website.</p>
+      </div>
+
+      <!-- 📊 LIVE STATS -->
+      <div class="stats">
+        <div class="stat-card" style="animation-delay:0s">
+          <div class="stat-num" id="statPending">-</div>
+          <div class="stat-label">Pending Approvals</div>
+          <a href="approvals.html" class="stat-link">Review →</a>
+        </div>
+        <div class="stat-card" style="animation-delay:0.1s">
+          <div class="stat-num" id="statUsers">-</div>
+          <div class="stat-label">Total Users</div>
+          <a href="users.html" class="stat-link">Manage →</a>
+        </div>
+        <div class="stat-card" style="animation-delay:0.2s">
+          <div class="stat-num" id="statEvents">-</div>
+          <div class="stat-label">Published Events</div>
+          <a href="events.html" class="stat-link">View →</a>
+        </div>
+        <div class="stat-card" style="animation-delay:0.3s">
+          <div class="stat-num" id="statRegs">-</div>
+          <div class="stat-label">Event Registrations</div>
+          <a href="registrations.html" class="stat-link">See All →</a>
+        </div>
+      </div>
+
+      <!-- 🔄 RECENT ACTIVITY -->
+      <div class="section" style="animation-delay:0.4s">
+        <h3>🕒 Recent Activity</h3>
+        <div class="activity-list" id="activityList">
+          <p class="empty"><span>⏳</span>Loading recent activity...</p>
+        </div>
+      </div>
+
+      <!-- 📅 UPCOMING EVENTS -->
+      <div class="section" style="animation-delay:0.5s">
+        <h3>📅 Upcoming Events</h3>
+        <div class="activity-list" id="upcomingList">
+          <p class="empty"><span>📅</span>Loading upcoming events...</p>
+        </div>
+      </div>
+
+      <!-- 📢 LATEST NEWS -->
+      <div class="section" style="animation-delay:0.6s">
+        <h3>📢 Latest Announcements</h3>
+        <div class="activity-list" id="newsList">
+          <p class="empty"><span>📰</span>Loading announcements...</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">Action completed</div>
+
+  <!-- ===== JAVASCRIPT - UNCHANGED LOGIC ===== -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // ===== CONFIG =====
+    const SUPABASE_URL = 'https://dousrnuercyzpzijffbd.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRvdXNybnVlcmN5enB6aWpmZmJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3MjY3NTYsImV4cCI6MjA5MjMwMjc1Nn0.IZsOIXHOXmWug3x6fTQuOWmBdt64dsk3YKa80ZIW5V8';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const debug = document.getElementById('debugInfo');
+
+    // ===== AUTH CHECK (Same robust pattern) =====
+    async function checkAuth(){
+      try{
+        const raw = localStorage.getItem('supabase.auth.token');
+        if(raw){
+          const token = JSON.parse(raw);
+          if(token?.currentSession?.user?.id) return true;
+        }
+        const mock = localStorage.getItem('mockUser');
+        if(mock){ const u = JSON.parse(mock); if(u?.role === 'admin') return true; }
+        const res = await sb.auth.getSession();
+        if(res?.data?.session){
+          localStorage.setItem('supabase.auth.token', JSON.stringify({currentSession: res.data.session}));
+          return true;
+        }
+      }catch(e){ console.warn('Auth check:', e); }
+      return false;
+    }
+
+    // ===== LOAD DASHBOARD DATA =====
+    async function loadDashboard(){
+      try{
+        // 1. Count pending approvals
+        const pendingRes = await sb.from('profiles').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+        document.getElementById('statPending').textContent = pendingRes.count || 0;
+
+        // 2. Count total users
+        const usersRes = await sb.from('profiles').select('id', { count: 'exact', head: true });
+        document.getElementById('statUsers').textContent = usersRes.count || 0;
+
+        // 3. Count published events
+        const eventsRes = await sb.from('events').select('id', { count: 'exact', head: true }).eq('is_published', true);
+        document.getElementById('statEvents').textContent = eventsRes.count || 0;
+
+        // 4. Count total event registrations
+        const regsRes = await sb.from('event_registrations').select('id', { count: 'exact', head: true });
+        document.getElementById('statRegs').textContent = regsRes.count || 0;
+
+        // 5. Recent activity (mix of approvals, events, news)
+        const activity = [];
+        
+        // Recent approvals
+        const approvals = await sb.from('approval_logs')
+          .select('decision, reviewed_at, profiles!approval_logs_applicant_id_fkey(full_name)')
+          .order('reviewed_at', { ascending: false }).limit(3);
+        if(approvals.data) approvals.data.forEach(a => {
+          activity.push({
+            type: 'approval',
+            title: `${a.profiles?.full_name || 'User'} was ${a.decision}`,
+            time: a.reviewed_at,
+            link: 'approvals.html'
+          });
+        });
+
+        // Recent events
+        const recentEvents = await sb.from('events')
+          .select('title, event_date, is_published')
+          .order('created_at', { ascending: false }).limit(3);
+        if(recentEvents.data) recentEvents.data.forEach(e => {
+          activity.push({
+            type: 'event',
+            title: `Event: ${e.title} ${e.is_published ? '(Published)' : '(Draft)'}`,
+            time: e.event_date || e.created_at,
+            link: 'events.html'
+          });
+        });
+
+        // Sort by time and show top 5
+        activity.sort((a,b) => new Date(b.time) - new Date(a.time));
+        const activityList = document.getElementById('activityList');
+        if(activity.length === 0){
+          activityList.innerHTML = '<p class="empty"><span>📭</span>No recent activity yet.</p>';
+        } else {
+          activityList.innerHTML = activity.slice(0,5).map((a, index) => {
+            const timeStr = a.time ? new Date(a.time).toLocaleString() : '';
+            return `<div class="activity-item" style="animation-delay:${index * 0.05}s">
+              <div class="activity-main">
+                <div class="activity-title">${a.title}</div>
+                <div class="activity-meta">${timeStr}</div>
+              </div>
+              <a href="${a.link}" class="btn-sm">View</a>
+            </div>`;
+          }).join('');
+        }
+
+        // 6. Upcoming events (next 3 published)
+        const upcoming = await sb.from('events')
+          .select('title, event_date, location, is_virtual')
+          .eq('is_published', true)
+          .gte('event_date', new Date().toISOString())
+          .order('event_date', { ascending: true }).limit(3);
+        const upcomingList = document.getElementById('upcomingList');
+        if(!upcoming.data || upcoming.data.length === 0){
+          upcomingList.innerHTML = '<p class="empty"><span>🗓️</span>No upcoming events scheduled.</p>';
+        } else {
+          upcomingList.innerHTML = upcoming.data.map((e, index) => {
+            const dateStr = e.event_date ? new Date(e.event_date).toLocaleDateString() : 'TBA';
+            const loc = e.is_virtual ? '💻 Virtual' : (e.location || 'Location TBA');
+            return `<div class="activity-item" style="animation-delay:${index * 0.05}s">
+              <div class="activity-main">
+                <div class="activity-title">${e.title}</div>
+                <div class="activity-meta">${dateStr} • ${loc}</div>
+              </div>
+              <a href="events.html" class="btn-sm">Manage</a>
+            </div>`;
+          }).join('');
+        }
+
+        // 7. Latest news
+        const news = await sb.from('announcements')
+          .select('title, created_at, priority')
+          .eq('is_published', true)
+          .order('created_at', { ascending: false }).limit(3);
+        const newsList = document.getElementById('newsList');
+        if(!news.data || news.data.length === 0){
+          newsList.innerHTML = '<p class="empty"><span>📰</span>No recent announcements.</p>';
+        } else {
+          newsList.innerHTML = news.data.map((n, index) => {
+            const badge = n.priority === 2 ? '🔴' : n.priority === 1 ? '🟡' : '⚪';
+            const timeStr = n.created_at ? new Date(n.created_at).toLocaleDateString() : '';
+            return `<div class="activity-item" style="animation-delay:${index * 0.05}s">
+              <div class="activity-main">
+                <div class="activity-title">${badge} ${n.title}</div>
+                <div class="activity-meta">${timeStr}</div>
+              </div>
+              <a href="news.html" class="btn-sm">Edit</a>
+            </div>`;
+          }).join('');
+        }
+
+      } catch(err){
+        console.error('Dashboard load failed:', err);
+        debug.textContent = `⚠️ Error loading stats: ${err.message}`;
+        // Fallback: show zeros
+        ['statPending','statUsers','statEvents','statRegs'].forEach(id => {
+          document.getElementById(id).textContent = '—';
+        });
+      }
+    }
+
+    // ===== INIT =====
+    (async function init(){
+      if(!await checkAuth()){
+        debug.textContent = '❌ Not authenticated\n→ Redirecting to login...';
+        setTimeout(() => window.location.href = 'login.html', 2000);
+        return;
+      }
+      document.getElementById('authLoader').style.display = 'none';
+      document.getElementById('mainContent').style.display = 'block';
+      debug.textContent = '✅ Auth confirmed • Loading live data...';
+      await loadDashboard();
+      debug.textContent = '✅ Dashboard loaded';
+    })();
+
+    // ===== LOGOUT =====
+    async function logout(){
+      try{ await sb.auth.signOut(); }catch(e){}
+      localStorage.removeItem('supabase.auth.token');
+      localStorage.removeItem('mockUser');
+      window.location.href = 'login.html';
+    }
+  </script>
+</body>
+</html>

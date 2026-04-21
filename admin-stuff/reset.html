@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset Password | IETD Admin</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,sans-serif}
+    body{height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc}
+    .card{background:#fff;padding:2.5rem;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.08);width:90%;max-width:380px;text-align:center}
+    h2{margin-bottom:1rem;color:#0f172a}
+    input{width:100%;padding:0.8rem;margin:0.5rem 0;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+    input:focus{border-color:#2563eb;outline:none}
+    button{width:100%;padding:0.85rem;background:#0f172a;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer}
+    button:hover{background:#1e293b}
+    button:disabled{background:#94a3b8;cursor:not-allowed}
+    .err{color:#ef4444;font-size:13px;margin-top:0.5rem;display:none}
+    .link{display:inline-block;margin-top:1rem;color:#2563eb;font-size:13px;cursor:pointer;text-decoration:none}
+    .link:hover{text-decoration:underline}
+    .success{color:#10b981;font-size:13px;margin-top:0.5rem;display:none}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <!-- STEP 1: Waiting for email link -->
+    <div id="step1">
+      <h2>Check Your Email</h2>
+      <p style="color:#64748b;line-height:1.6;margin-bottom:1.5rem">
+        We sent a password reset link. Click it in your inbox to continue.
+      </p>
+      <a href="login.html" class="link">← Back to Login</a>
+    </div>
+
+    <!-- STEP 2: Set new password (shown after clicking email link) -->
+    <div id="step2" style="display:none">
+      <h2>Set New Password</h2>
+      <input type="password" id="newPass" placeholder="New password (min 6 characters)">
+      <input type="password" id="confirmPass" placeholder="Confirm new password">
+      <button id="updateBtn" onclick="updatePassword()">Update Password</button>
+      <p class="err" id="err"></p>
+      <p class="success" id="success">Password updated! Redirecting...</p>
+      <a href="login.html" class="link" id="backLink" style="display:none">← Back to Login</a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // ===== CONFIG =====
+    const SUPABASE_URL = 'https://dousrnuercyzpzijffbd.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRvdXNybnVlcmN5enB6aWpmZmJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3MjY3NTYsImV4cCI6MjA5MjMwMjc1Nn0.IZsOIXHOXmWug3x6fTQuOWmBdt64dsk3YKa80ZIW5V8';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ===== MOBILE-FRIENDLY HASH PARSER =====
+    function parseHash(hash) {
+      const params = {};
+      if (!hash) return params;
+      // Handle #key=value or ?key=value
+      const clean = hash.startsWith('#') ? hash.substring(1) : hash.startsWith('?') ? hash.substring(1) : hash;
+      clean.split('&').forEach(part => {
+        const [key, value] = part.split('=');
+        if (key && value !== undefined) {
+          try {
+            params[decodeURIComponent(key)] = decodeURIComponent(value.replace(/\+/g, ' '));
+          } catch(e) {
+            params[key] = value;
+          }
+        }
+      });
+      return params;
+    }
+
+    // ===== ON LOAD: Check for recovery token =====
+    window.addEventListener('DOMContentLoaded', async () => {
+      const hashParams = parseHash(window.location.hash);
+      
+      // Debug: log to console (open browser dev tools on phone to see)
+      console.log('Hash params:', hashParams);
+      
+      if (hashParams.access_token && hashParams.type === 'recovery') {
+        document.getElementById('step1').style.display = 'none';
+        document.getElementById('step2').style.display = 'block';
+        
+        try {
+          await sb.auth.setSession({
+            access_token: hashParams.access_token,
+            refresh_token: hashParams.refresh_token || ''
+          });
+        } catch (e) {
+          console.warn('Session set warning:', e);
+        }
+      }
+    });
+
+    // ===== UPDATE PASSWORD =====
+    async function updatePassword() {
+      const p1 = document.getElementById('newPass').value;
+      const p2 = document.getElementById('confirmPass').value;
+      const err = document.getElementById('err');
+      const success = document.getElementById('success');
+      const btn = document.getElementById('updateBtn');
+      const backLink = document.getElementById('backLink');
+      
+      err.style.display = 'none';
+      success.style.display = 'none';
+      err.textContent = '';
+      
+      if (p1.length < 6) {
+        err.textContent = 'Password must be at least 6 characters';
+        err.style.display = 'block';
+        return;
+      }
+      if (p1 !== p2) {
+        err.textContent = 'Passwords do not match';
+        err.style.display = 'block';
+        return;
+      }
+      
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
+      
+      try {
+        const { error } = await sb.auth.updateUser({ password: p1 });
+        
+        if (error) {
+          if (error.message?.includes('weak_password')) {
+            err.textContent = 'Password too weak. Use 6+ chars with letters/numbers.';
+          } else if (error.message?.includes('expired')) {
+            err.textContent = 'Link expired. Request a new one.';
+          } else {
+            err.textContent = error.message || 'Failed to update password';
+          }
+          err.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Update Password';
+          return;
+        }
+        
+        success.style.display = 'block';
+        btn.style.display = 'none';
+        backLink.style.display = 'inline-block';
+        
+        setTimeout(() => {
+          window.location.href = 'login.html';
+        }, 2000);
+        
+      } catch (e) {
+        console.error('Update error:', e);
+        err.textContent = 'Unexpected error. Please try again.';
+        err.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Update Password';
+      }
+    }
+  </script>
+</body>
+</html>

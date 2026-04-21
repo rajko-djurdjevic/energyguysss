@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Approvals | IETD Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ===== BASE & RESET ===== */
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+    body { background: #f1f5f9; color: #0f172a; overflow-x: hidden; }
+
+    /* ===== ANIMATIONS ===== */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulseSoft { 0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); } 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); } }
+
+    /* ===== NAVIGATION ===== */
+    nav { 
+      background: rgba(255, 255, 255, 0.85); 
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.8); 
+      padding: 0 2rem; 
+      height: 70px; 
+      display: flex; 
+      align-items: center; 
+      justify-content: space-between; 
+      position: sticky; 
+      top: 0; 
+      z-index: 50; 
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; transition: transform 0.2s ease; }
+    .brand:hover { transform: scale(1.02); }
+    .logo { 
+      width: 38px; height: 38px; 
+      background: linear-gradient(135deg, #0f172a, #334155); 
+      color: #fff; 
+      border-radius: 10px; 
+      display: flex; align-items: center; justify-content: center; 
+      font-weight: 800; font-size: 18px; 
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2); 
+    }
+    .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+    .nav-links a { 
+      text-decoration: none; color: #64748b; font-size: 14px; font-weight: 600; 
+      padding: 8px 14px; border-radius: 8px; transition: all 0.2s ease; 
+    }
+    .nav-links a:hover { color: #0f172a; background: #f8fafc; }
+    .nav-links a.active { color: #2563eb; background: #eff6ff; }
+    .logout { 
+      background: #fee2e2; color: #ef4444; border: none; 
+      padding: 8px 16px; border-radius: 8px; cursor: pointer; 
+      font-size: 13px; font-weight: 700; transition: all 0.2s ease; margin-left: 1rem; 
+    }
+    .logout:hover { background: #ef4444; color: #fff; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3); transform: translateY(-1px); }
+    .menu { display: none; background: none; border: none; font-size: 24px; cursor: pointer; color: #0f172a; transition: transform 0.2s; }
+    .menu:hover { transform: scale(1.1); }
+    .mob { 
+      display: none; flex-direction: column; background: #fff; 
+      border-bottom: 1px solid #e2e8f0; padding: 1rem; gap: 0.5rem; 
+      position: absolute; width: 100%; top: 70px; left: 0; 
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 40; 
+    }
+    .mob.active { display: flex; animation: slideDown 0.3s ease forwards; }
+    .mob a { 
+      text-decoration: none; color: #334155; font-weight: 600; 
+      padding: 1rem; border-radius: 8px; transition: background 0.2s; 
+    }
+    .mob a:hover { background: #f8fafc; color: #2563eb; }
+    @media(max-width: 768px) { 
+      .nav-links { display: none; } 
+      .menu { display: block; } 
+      nav { padding: 0 1.5rem; } 
+    }
+
+    /* ===== LAYOUT & MAIN ===== */
+    main { padding: 2.5rem 2rem; max-width: 1100px; margin: 0 auto; animation: fadeIn 0.5s ease-out forwards; }
+    h1 { font-size: 28px; font-weight: 800; margin-bottom: 0.5rem; color: #0f172a; letter-spacing: -0.02em; }
+    .sub { color: #64748b; font-size: 15px; line-height: 1.5; margin-bottom: 1.5rem; max-width: 800px; }
+
+    /* ===== TABS ===== */
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem; flex-wrap: wrap; }
+    .tab { 
+      padding: 0.6rem 1.2rem; border: none; background: none; cursor: pointer; 
+      font-size: 14px; font-weight: 600; color: #64748b; border-radius: 8px 8px 0 0; 
+      transition: all 0.2s ease; position: relative; 
+    }
+    .tab:hover { color: #0f172a; background: #f8fafc; }
+    .tab.active { color: #2563eb; background: #fff; border-bottom: 2px solid #2563eb; }
+    .tab.active::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: #2563eb; }
+
+    /* ===== TABLE WRAP ===== */
+    .table-wrap { 
+      background: #fff; border-radius: 16px; overflow: hidden; 
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03); border: 1px solid rgba(226, 232, 240, 0.8); 
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 1rem 1.25rem; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+    th { 
+      background: #f8fafc; font-weight: 600; color: #475569; 
+      text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; 
+    }
+    tbody tr { transition: background 0.2s ease; animation: fadeIn 0.3s ease-out backwards; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody tr:nth-child(odd):hover { background: #f1f5f9; }
+
+    /* ===== BUTTONS ===== */
+    .btn { 
+      border: none; padding: 0.5rem 1rem; border-radius: 8px; 
+      cursor: pointer; font-size: 12px; font-weight: 600; 
+      transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 4px; 
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+    .btn:active { transform: translateY(0); }
+    .btn-app { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .btn-app:hover { background: #166534; color: #fff; border-color: #166534; }
+    .btn-rej { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .btn-rej:hover { background: #991b1b; color: #fff; border-color: #991b1b; }
+    .btn-del { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .btn-del:hover { background: #64748b; color: #fff; border-color: #64748b; }
+
+    /* ===== BADGES ===== */
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; border: 1px solid #e2e8f0; }
+    .b-pending { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .b-approved { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .b-rejected { background: #fee2e2; color: #991b1b; border-color: #f87171; }
+
+    /* ===== EMPTY STATE ===== */
+    .empty { text-align: center; padding: 3rem; color: #64748b; font-size: 14px; }
+    .empty span { font-size: 32px; display: block; margin-bottom: 1rem; }
+
+    /* ===== TOAST ===== */
+    .toast { 
+      position: fixed; bottom: 20px; right: 20px; 
+      background: linear-gradient(135deg, #10b981, #059669); color: #fff; 
+      padding: 12px 20px; border-radius: 10px; 
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2); 
+      display: none; z-index: 1000; font-weight: 500; font-size: 14px;
+      animation: slideDown 0.3s ease; 
+    }
+
+    /* ===== RESPONSIVE TABLE ===== */
+    @media(max-width: 768px) {
+      table, thead, tbody, th, td, tr { display: block; }
+      thead tr { position: absolute; top: -9999px; left: -9999px; }
+      tr { margin-bottom: 1rem; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; background: #fff; }
+      td { border: none; padding: 0.5rem 0; position: relative; padding-left: 50%; font-size: 14px; }
+      td::before { 
+        position: absolute; left: 1rem; font-weight: 600; color: #64748b; 
+        content: attr(data-label); text-transform: uppercase; font-size: 11px; 
+      }
+      td:last-child { padding-top: 1rem; border-top: 1px dashed #e2e8f0; }
+      .actions-mobile { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <!-- NAVIGATION -->
+  <nav>
+    <a href="dashboard.html" class="brand">
+      <img src="images/logo.png" alt="IETD Logo" class="logo">
+      <span style="font-weight:700;color:#0f172a;font-size:18px;">IETD Admin</span>
+    </a>
+    <div class="nav-links">
+      <a href="dashboard.html">Dashboard</a><a href="approvals.html" class="active">Approvals</a><a href="users.html">Users</a><a href="news.html">News</a><a href="events.html">Events</a><a href="blog.html">Blog</a>
+      <button class="logout" onclick="logout()">Logout</button>
+    </div>
+    <button class="menu" onclick="document.getElementById('m').classList.toggle('active')">☰</button>
+  </nav>
+  
+  <!-- MOBILE MENU -->
+  <div class="mob" id="m">
+    <a href="dashboard.html" onclick="this.parentElement.classList.remove('active')">Dashboard</a><a href="approvals.html" onclick="this.parentElement.classList.remove('active')">Approvals</a><a href="users.html" onclick="this.parentElement.classList.remove('active')">Users</a><a href="news.html" onclick="this.parentElement.classList.remove('active')">News</a><a href="events.html" onclick="this.parentElement.classList.remove('active')">Events</a><a href="blog.html" onclick="this.parentElement.classList.remove('active')">Blog</a><button class="logout" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main>
+    <div style="margin-bottom: 2rem;">
+      <h1>Applicant Approvals</h1>
+      <p class="sub">Review, approve, or reject new registrations. Actions are logged for audit trails.</p>
+    </div>
+    
+    <!-- FILTER TABS -->
+    <div class="tabs">
+      <button class="tab active" onclick="setFilter('pending')">Pending</button>
+      <button class="tab" onclick="setFilter('approved')">Approved</button>
+      <button class="tab" onclick="setFilter('rejected')">Rejected</button>
+    </div>
+
+    <!-- TABLE WRAP -->
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Organization</th><th>Applied</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="appTable"><tr><td colspan="6" class="empty"><span>⏳</span>Loading applicants...</td></tr></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast" id="toast">Action completed successfully</div>
+
+  <!-- ===== JAVASCRIPT - UNCHANGED LOGIC ===== -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // ===== CONFIG =====
+    const SUPABASE_URL = 'https://dousrnuercyzpzijffbd.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRvdXNybnVlcmN5enB6aWpmZmJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3MjY3NTYsImV4cCI6MjA5MjMwMjc1Nn0.IZsOIXHOXmWug3x6fTQuOWmBdt64dsk3YKa80ZIW5V8';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let currentFilter = 'pending';
+
+    // ===== AUTH CHECK =====
+    (async function(){
+      try {
+        const res = await sb.auth.getSession();
+        if (!res || !res.data || !res.data.session) window.location.href = 'login.html';
+      } catch(e) { console.warn('Auth:', e); }
+      loadApplicants();
+    })();
+
+    // ===== FILTER TABS =====
+    function setFilter(status) {
+      currentFilter = status;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.textContent.toLowerCase() === status));
+      loadApplicants();
+    }
+
+    // ===== LOAD APPLICANTS =====
+    async function loadApplicants() {
+      const tbody = document.getElementById('appTable');
+      tbody.innerHTML = '<tr><td colspan="6" class="empty"><span>⏳</span>Loading applicants...</td></tr>';
+      
+      try {
+        const res = await sb.from('profiles')
+          .select('id, full_name, email, organization, status, created_at')
+          .eq('status', currentFilter)
+          .order('created_at', { ascending: false });
+          
+        if (res.error) throw res.error;
+        const data = res.data || [];
+        
+        if (data.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="empty"><span>📭</span>No ${currentFilter} applicants found.</td></tr>`;
+          return;
+        }
+        
+        tbody.innerHTML = data.map((u, index) => {
+          const badge = u.status === 'approved' ? 'b-approved' : u.status === 'rejected' ? 'b-rejected' : 'b-pending';
+          const actions = u.status === 'pending' ? 
+            `<button class="btn btn-app" onclick="decide('${u.id}', 'approved')">✓ Approve</button>
+             <button class="btn btn-rej" onclick="decide('${u.id}', 'rejected')">✕ Reject</button>` :
+            `<button class="btn btn-del" onclick="resetStatus('${u.id}')" title="Reset to Pending">↺ Reset</button>`;
+            
+          return `<tr style="animation-delay:${index * 0.05}s">
+            <td data-label="Name"><strong>${u.full_name || '-'}</strong></td>
+            <td data-label="Email"><a href="mailto:${u.email || ''}" style="color:#2563eb;text-decoration:none">${u.email || '-'}</a></td>
+            <td data-label="Organization">${u.organization || '-'}</td>
+            <td data-label="Applied">${u.created_at ? new Date(u.created_at).toLocaleDateString() : '-'}</td>
+            <td data-label="Status"><span class="badge ${badge}">${u.status}</span></td>
+            <td data-label="Actions" style="display:flex;gap:6px;flex-wrap:wrap">${actions}</td>
+          </tr>`;
+        }).join('');
+      } catch(err) {
+        console.error('Load failed:', err);
+        tbody.innerHTML = '<tr><td colspan="6" class="empty" style="color:#ef4444"><span>⚠️</span>Error loading data</td></tr>';
+      }
+    }
+
+    // ===== DECISION HANDLER =====
+    async function decide(applicantId, decision) {
+      const confirmMsg = decision === 'approved' ? 'Approve this applicant?' : 'Reject this applicant?';
+      if (!confirm(confirmMsg)) return;
+      
+      try {
+        const authRes = await sb.auth.getUser();
+        const adminId = authRes?.data?.user?.id;
+        
+        // Update profile status
+        await sb.from('profiles').update({ status: decision }).eq('id', applicantId);
+        
+        // Log action
+        await sb.from('approval_logs').insert([{
+          applicant_id: applicantId,
+          reviewed_by: adminId || null,
+          decision: decision,
+          reviewed_at: new Date().toISOString()
+        }]);
+        
+        showToast(decision === 'approved' ? '✓ Approved successfully' : '✕ Rejected successfully');
+        loadApplicants();
+      } catch(err) {
+        console.error('Decision failed:', err);
+        alert('Action failed: ' + (err.message || 'Unknown'));
+      }
+    }
+
+    async function resetStatus(applicantId) {
+      if (!confirm('Reset applicant to Pending?')) return;
+      try {
+        await sb.from('profiles').update({ status: 'pending' }).eq('id', applicantId);
+        showToast('↺ Reset to Pending');
+        loadApplicants();
+      } catch(err) {
+        alert('Reset failed: ' + err.message);
+      }
+    }
+
+    // ===== UTILS =====
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2000);
+    }
+
+    async function logout() { await sb.auth.signOut(); window.location.href = 'login.html'; }
+  </script>
+</body>
+</html>

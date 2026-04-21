@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blog Manager | IETD Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Base & Reset */
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+    body { background: #f1f5f9; color: #0f172a; overflow-x: hidden; }
+    
+    /* Animations */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulseSoft { 0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); } 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); } }
+
+    /* Navigation */
+    nav { 
+      background: rgba(255, 255, 255, 0.85); 
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.8); 
+      padding: 0 2rem; 
+      height: 70px; 
+      display: flex; 
+      align-items: center; 
+      justify-content: space-between; 
+      position: sticky; 
+      top: 0; 
+      z-index: 50; 
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; transition: transform 0.2s ease; }
+    .brand:hover { transform: scale(1.02); }
+    .logo { width: 38px; height: 38px; background: linear-gradient(135deg, #0f172a, #334155); color: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+    
+    .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+    .nav-links a { text-decoration: none; color: #64748b; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 8px; transition: all 0.2s ease; }
+    .nav-links a:hover { color: #0f172a; background: #f8fafc; }
+    .nav-links a.active { color: #2563eb; background: #eff6ff; }
+    
+    .logout { background: #fee2e2; color: #ef4444; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 700; transition: all 0.2s ease; margin-left: 1rem; }
+    .logout:hover { background: #ef4444; color: #fff; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3); transform: translateY(-1px); }
+    
+    .menu { display: none; background: none; border: none; font-size: 24px; cursor: pointer; color: #0f172a; transition: transform 0.2s; }
+    .menu:hover { transform: scale(1.1); }
+    
+    .mob { display: none; flex-direction: column; background: #fff; border-bottom: 1px solid #e2e8f0; padding: 1rem; gap: 0.5rem; position: absolute; width: 100%; top: 70px; left: 0; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 40; }
+    .mob.active { display: flex; animation: slideDown 0.3s ease forwards; }
+    .mob a { text-decoration: none; color: #334155; font-weight: 600; padding: 1rem; border-radius: 8px; transition: background 0.2s; }
+    .mob a:hover { background: #f8fafc; color: #2563eb; }
+    
+    @media(max-width: 768px) { .nav-links { display: none; } .menu { display: block; } nav { padding: 0 1.5rem; } }
+
+    /* Layout & Main Content */
+    main { padding: 2.5rem 2rem; max-width: 1000px; margin: 0 auto; animation: fadeIn 0.5s ease-out forwards; }
+    h1 { letter-spacing: -0.02em; color: #0f172a; }
+    
+    /* Forms */
+    .form { background: #fff; padding: 2rem; border-radius: 16px; margin-bottom: 2.5rem; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03); border: 1px solid rgba(226, 232, 240, 0.8); }
+    .row { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 250px; }
+    
+    label { display: block; margin-bottom: 0.4rem; font-weight: 600; font-size: 14px; color: #1e293b; }
+    .hint { display: block; font-size: 12px; color: #64748b; margin-top: -0.4rem; margin-bottom: 1rem; font-weight: 400; }
+    
+    input[type="text"], select, textarea { width: 100%; padding: 0.8rem 1rem; margin-bottom: 1.2rem; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; transition: all 0.2s ease; background: #f8fafc; color: #0f172a; }
+    input:focus, select:focus, textarea:focus { border-color: #2563eb; background: #fff; outline: none; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+    
+    /* Custom Checkboxes */
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2563eb; cursor: pointer; border-radius: 4px; }
+    
+    /* Buttons */
+    .btn { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: none; padding: 0.8rem 1.5rem; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; transition: all 0.3s ease; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn:hover { background: linear-gradient(135deg, #1d4ed8, #1e40af); transform: translateY(-2px); box-shadow: 0 6px 12px -2px rgba(37, 99, 235, 0.3); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+    
+    .btn-del { background: #fef2f2; color: #ef4444; border: 1px solid #fecaca; }
+    .btn-del:hover { background: #ef4444; color: #fff; border-color: #ef4444; }
+    .btn-tog { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .btn-tog:hover { background: #e2e8f0; color: #0f172a; }
+    .btn-sm { padding: 0.5rem 1rem; font-size: 12px; font-weight: 600; border-radius: 6px; cursor: pointer; transition: all 0.2s ease; }
+
+    /* File Upload Zones */
+    .upload-zone { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 2rem 1.5rem; text-align: center; background: #f8fafc; cursor: pointer; margin-bottom: 1.2rem; transition: all 0.3s ease; position: relative; overflow: hidden; }
+    .upload-zone:hover { border-color: #3b82f6; background: #eff6ff; }
+    .upload-zone.dragover { border-color: #2563eb; background: #eff6ff; animation: pulseSoft 2s infinite; }
+    .upload-zone input { display: none; }
+    
+    .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 0.8rem; margin-top: -0.5rem; margin-bottom: 1.5rem; }
+    .preview-item { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 1; background: #e2e8f0; box-shadow: 0 2px 4px rgba(0,0,0,0.1); animation: fadeIn 0.3s ease-out; }
+    .preview-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
+    .preview-item:hover img { transform: scale(1.05); }
+    .preview-item .remove { position: absolute; top: 4px; right: 4px; background: rgba(239, 68, 68, 0.9); color: #fff; border: none; border-radius: 50%; width: 24px; height: 24px; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); transition: all 0.2s; }
+    .preview-item .remove:hover { background: #ef4444; transform: scale(1.1); }
+    
+    .upload-limit { font-size: 12px; color: #64748b; font-weight: 500; margin-top: 0.5rem; display: inline-block; padding: 4px 10px; background: #e2e8f0; border-radius: 12px; }
+    
+    .upload-progress { height: 6px; background: #f1f5f9; border-radius: 3px; overflow: hidden; margin-top: 0.5rem; display: none; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05); }
+    .upload-progress .bar { height: 100%; background: linear-gradient(90deg, #3b82f6, #2563eb); width: 0%; transition: width 0.3s ease; border-radius: 3px; }
+
+    /* Posts List */
+    .posts { display: grid; gap: 1.2rem; margin-top: 1rem; }
+    .post { background: #fff; padding: 1.5rem; border-radius: 12px; display: flex; gap: 1.5rem; align-items: start; border: 1px solid #e2e8f0; box-shadow: 0 2px 10px rgba(0,0,0,0.02); transition: all 0.3s ease; animation: fadeIn 0.4s ease-out backwards; }
+    .post:hover { transform: translateY(-3px); box-shadow: 0 10px 20px -5px rgba(0,0,0,0.08); border-color: #cbd5e1; }
+    
+    .post img:first-child { width: 120px; height: 90px; object-fit: cover; border-radius: 8px; background: #f1f5f9; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .post h3 { font-size: 17px; margin-bottom: 6px; color: #0f172a; font-weight: 700; line-height: 1.3; }
+    .post p { color: #475569; font-size: 14px; line-height: 1.6; }
+    
+    .tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .tag { background: #f1f5f9; color: #334155; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; border: 1px solid #e2e8f0; }
+    
+    .meta { display: flex; align-items: center; gap: 1rem; font-size: 12px; color: #64748b; margin-top: 4px; margin-bottom: 10px; font-weight: 500; }
+    
+    @media(max-width: 600px) { .post { flex-direction: column; } .post img:first-child { width: 100%; height: 160px; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="dashboard.html" class="brand"><img src="images/logo.png" alt="IETD Logo" class="logo"><span style="font-weight:700;color:#0f172a;font-size:18px;">IETD Admin</span></a>
+    <div class="nav-links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="approvals.html">Approvals</a>
+      <a href="users.html">Users</a>
+      <a href="news.html">News</a>
+      <a href="events.html">Events</a>
+      <a href="blog.html" class="active">Blog</a>
+      <button class="logout" onclick="logout()">Logout</button>
+    </div>
+    <button class="menu" onclick="document.getElementById('m').classList.toggle('active')">☰</button>
+  </nav>
+  
+  <div class="mob" id="m">
+    <a href="dashboard.html" onclick="this.parentElement.classList.remove('active')">Dashboard</a>
+    <a href="approvals.html" onclick="this.parentElement.classList.remove('active')">Approvals</a>
+    <a href="users.html" onclick="this.parentElement.classList.remove('active')">Users</a>
+    <a href="news.html" onclick="this.parentElement.classList.remove('active')">News</a>
+    <a href="events.html" onclick="this.parentElement.classList.remove('active')">Events</a>
+    <a href="blog.html" onclick="this.parentElement.classList.remove('active')">Blog</a>
+    <button class="logout" onclick="logout()" style="margin: 0.5rem 1rem;">Logout</button>
+  </div>
+
+  <main>
+    <div style="margin-bottom: 2rem;">
+      <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 0.5rem;">Blog Articles</h1>
+      <p style="color: #64748b; font-size: 15px; line-height: 1.5; max-width: 800px;">Publish insights on hemp policy, lithium strategy, sustainability, mental health, and SADC development. Content here will be extracted for the public IETD website.</p>
+    </div>
+    
+    <div class="form">
+      <div class="row">
+        <div>
+          <label>Article Title</label>
+          <input type="text" id="bt" placeholder="e.g. Botswana Hemp Impact Conference 2025: Key Outcomes">
+          <span class="hint">This becomes the public page title and SEO headline</span>
+        </div>
+        <div>
+          <label>Category</label>
+          <input type="text" id="bcat" placeholder="e.g. Hemp Policy, Lithium Strategy, Mental Health...">
+          <span class="hint">No dropdown — type any category for flexible filtering</span>
+        </div>
+      </div>
+
+      <label>Cover Image</label>
+      <div class="upload-zone" id="coverZone">
+        <input type="file" id="coverFile" accept="image/*">
+        <div id="coverPlaceholder">
+          <span style="font-size:32px; display:block; margin-bottom: 8px;">🖼️</span>
+          <span style="font-size:14px; font-weight:600; color:#334155;">Click or drag to upload cover image</span><br>
+          <span class="hint" style="margin-top: 4px;">PNG, JPG, WebP • Max 5MB</span>
+        </div>
+        <div id="coverPreview" style="display:none">
+          <img id="coverImg" style="max-width:100%; max-height:200px; border-radius:8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+          <div style="margin-top:12px;">
+            <button class="btn-del btn-sm" onclick="event.stopPropagation(); removeCover()">Remove Image</button>
+          </div>
+        </div>
+      </div>
+      <div class="upload-progress" id="coverProgress"><div class="bar" id="coverBar"></div></div>
+
+      <label style="margin-top: 1rem;">Gallery Images <span style="color:#64748b;font-weight:400;font-size:13px;">(Optional, Max 12)</span></label>
+      <div class="upload-zone" id="galleryZone">
+        <input type="file" id="galleryFiles" accept="image/*" multiple>
+        <div id="galleryPlaceholder">
+          <span style="font-size:32px; display:block; margin-bottom: 8px;">📸</span>
+          <span style="font-size:14px; font-weight:600; color:#334155;">Add images for article gallery/carousel</span><br>
+          <span class="upload-limit" id="galleryLimit">0/12 images selected</span>
+        </div>
+      </div>
+      <div class="preview-grid" id="galleryPreview"></div>
+      <div class="upload-progress" id="galleryProgress"><div class="bar" id="galleryBar"></div></div>
+
+      <label>Excerpt (Short Summary)</label>
+      <textarea id="bexc" rows="2" placeholder="1-2 sentences summarizing the article for cards and SEO meta description..."></textarea>
+      <span class="hint">Displayed on blog listing pages and search results</span>
+
+      <label>Full Article Content</label>
+      <textarea id="bc" rows="10" placeholder="<p>Write your article here. Supports basic HTML: <p>, <strong>, <ul>, <li>, <a href=&quot;...&quot;>...</p>"></textarea>
+      <span class="hint">This HTML will be rendered on the public article page. Keep formatting clean.</span>
+
+      <div class="row" style="margin: 1.5rem 0; background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
+        <div style="display:flex; align-items:center; gap:0.6rem;">
+          <input type="checkbox" id="bp" style="width:auto; margin:0;">
+          <label for="bp" style="margin:0; font-weight:600; cursor:pointer;">Publish immediately</label>
+        </div>
+        <div style="display:flex; align-items:center; gap:0.6rem;">
+          <input type="checkbox" id="bfeat" style="width:auto; margin:0;">
+          <label for="bfeat" style="margin:0; font-weight:600; cursor:pointer;">Feature on homepage</label>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 1rem; margin-top: 1rem;">
+        <button class="btn" id="saveBtn" onclick="saveBlog()">
+          <span style="font-size: 16px;">💾</span> Publish Article
+        </button>
+        <span id="saveStatus" style="color:#64748b; font-size:14px; font-weight:500;"></span>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; margin-top: 3rem;">
+      <h2 style="font-size:22px; font-weight:800; color:#0f172a;">Published Articles</h2>
+    </div>
+    <div class="posts" id="list"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL='https://dousrnuercyzpzijffbd.supabase.co';
+    const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRvdXNybnVlcmN5enB6aWpmZmJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3MjY3NTYsImV4cCI6MjA5MjMwMjc1Nn0.IZsOIXHOXmWug3x6fTQuOWmBdt64dsk3YKa80ZIW5V8';
+    const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    const BUCKET='blog-images';
+    
+    // State for image uploads
+    let coverFile=null, galleryFiles=[];
+
+    (async()=>{const {data:{session}}=await sb.auth.getSession();if(!session)window.location.href='login.html';load();})();
+
+    // ===== COVER IMAGE UPLOAD HANDLERS =====
+    const coverZone=document.getElementById('coverZone');
+    const coverFileInput=document.getElementById('coverFile');
+    const coverPlaceholder=document.getElementById('coverPlaceholder');
+    const coverPreview=document.getElementById('coverPreview');
+    const coverImg=document.getElementById('coverImg');
+    const coverProgress=document.getElementById('coverProgress');
+    const coverBar=document.getElementById('coverBar');
+
+    coverZone.addEventListener('click',()=>coverFileInput.click());
+    coverZone.addEventListener('dragover',(e)=>{e.preventDefault();coverZone.classList.add('dragover');});
+    coverZone.addEventListener('dragleave',()=>coverZone.classList.remove('dragover'));
+    coverZone.addEventListener('drop',(e)=>{e.preventDefault();coverZone.classList.remove('dragover');if(e.dataTransfer.files[0])handleCoverFile(e.dataTransfer.files[0]);});
+    coverFileInput.addEventListener('change',(e)=>{if(e.target.files[0])handleCoverFile(e.target.files[0]);});
+
+    function handleCoverFile(file){
+      if(file.size>5*1024*1024)return alert('Cover image must be under 5MB');
+      coverFile=file;
+      const reader=new FileReader();
+      reader.onload=(e)=>{coverImg.src=e.target.result;coverPlaceholder.style.display='none';coverPreview.style.display='block';};
+      reader.readAsDataURL(file);
+    }
+    function removeCover(){coverFile=null;coverFileInput.value='';coverPreview.style.display='none';coverPlaceholder.style.display='block';}
+
+    // ===== GALLERY IMAGE UPLOAD HANDLERS =====
+    const galleryZone=document.getElementById('galleryZone');
+    const galleryFilesInput=document.getElementById('galleryFiles');
+    const galleryPlaceholder=document.getElementById('galleryPlaceholder');
+    const galleryPreview=document.getElementById('galleryPreview');
+    const galleryLimit=document.getElementById('galleryLimit');
+    const galleryProgress=document.getElementById('galleryProgress');
+    const galleryBar=document.getElementById('galleryBar');
+
+    galleryZone.addEventListener('click',()=>galleryFilesInput.click());
+    galleryZone.addEventListener('dragover',(e)=>{e.preventDefault();galleryZone.classList.add('dragover');});
+    galleryZone.addEventListener('dragleave',()=>galleryZone.classList.remove('dragover'));
+    galleryZone.addEventListener('drop',(e)=>{e.preventDefault();galleryZone.classList.remove('dragover');handleGalleryFiles(e.dataTransfer.files);});
+    galleryFilesInput.addEventListener('change',(e)=>handleGalleryFiles(e.target.files));
+
+    function handleGalleryFiles(files){
+      const remaining=12-galleryFiles.length;
+      const toAdd=Array.from(files).slice(0,remaining);
+      
+      toAdd.forEach(file=>{
+        if(file.size>5*1024*1024){alert(`Skipped ${file.name}: over 5MB`);return;}
+        galleryFiles.push(file);
+        const reader=new FileReader();
+        reader.onload=(e)=>addGalleryPreview(e.target.result,file.name);
+        reader.readAsDataURL(file);
+      });
+      
+      updateGalleryLimit();
+      galleryFilesInput.value='';
+    }
+
+    function addGalleryPreview(src,name){
+      const div=document.createElement('div');
+      div.className='preview-item';
+      div.innerHTML=`<img src="${src}" alt=""><button class="remove" title="Remove">✕</button>`;
+      div.querySelector('.remove').onclick=(e)=>{
+        e.stopPropagation();
+        galleryFiles=galleryFiles.filter(f=>f.name!==name);
+        div.remove();
+        updateGalleryLimit();
+      };
+      galleryPreview.appendChild(div);
+    }
+
+    function updateGalleryLimit(){
+      galleryLimit.textContent=`${galleryFiles.length}/12 images selected`;
+      galleryPlaceholder.style.display=galleryFiles.length>0?'none':'block';
+    }
+
+    function clearGallery(){galleryFiles=[];galleryPreview.innerHTML='';updateGalleryLimit();}
+
+    // ===== UPLOAD TO SUPABASE STORAGE =====
+    async function uploadImage(file,type='cover'){
+      const ext=file.name.split('.').pop().toLowerCase();
+      const safeName=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+      const path=`${type}/${safeName}`;
+      
+      const progressEl=type==='cover'?coverProgress:galleryProgress;
+      const barEl=type==='cover'?coverBar:galleryBar;
+      progressEl.style.display='block';
+      
+      const {data,error}=await sb.storage.from(BUCKET).upload(path,file,{
+        cacheControl:'3600',upsert:false,
+        // Progress callback (Supabase JS v2)
+        duplex:'half'
+      });
+      
+      // Simple progress simulation (Supabase doesn't expose real progress in anon client)
+      let p=0;const int=setInterval(()=>{p+=10;barEl.style.width=`${Math.min(p,90)}%`;if(p>=90)clearInterval(int);},100);
+      
+      if(error){progressEl.style.display='none';throw error;}
+      
+      barEl.style.width='100%';
+      setTimeout(()=>{progressEl.style.display='none';barEl.style.width='0%';},300);
+      
+      const {data:{publicUrl}}=sb.storage.from(BUCKET).getPublicUrl(path);
+      return publicUrl;
+    }
+
+    // ===== SAVE BLOG POST =====
+    async function saveBlog(){
+      const t=document.getElementById('bt').value.trim();
+      const cat=document.getElementById('bcat').value.trim();
+      const exc=document.getElementById('bexc').value.trim();
+      const c=document.getElementById('bc').value.trim();
+      const tag=document.getElementById('btag')?.value||'';
+      const pub=document.getElementById('bp').checked;
+      const feat=document.getElementById('bfeat').checked;
+      const saveBtn=document.getElementById('saveBtn');
+      const status=document.getElementById('saveStatus');
+      
+      if(!t||!c){alert('Title and content required');return;}
+      
+      saveBtn.disabled=true;
+      status.textContent='Uploading images...';
+      
+      try{
+        const {data:{user}}=await sb.auth.getUser();
+        const slug=t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+        const tags=tag.split(',').map(s=>s.trim()).filter(Boolean);
+        
+        // Upload cover image if selected
+        let coverUrl=null;
+        if(coverFile){coverUrl=await uploadImage(coverFile,'covers');}
+        
+        // Upload gallery images (max 12)
+        const galleryUrls=[];
+        for(const file of galleryFiles.slice(0,12)){
+          try{const url=await uploadImage(file,'galleries');galleryUrls.push(url);}
+          catch(e){console.warn('Gallery upload failed:',e);}
+        }
+        
+        status.textContent='Saving to database...';
+        
+        await sb.from('blog_posts').insert([{
+          title:t,slug,content:c,cover_url:coverUrl,excerpt:exc,
+          tags,category:cat,gallery_images:galleryUrls,
+          is_published:pub,featured:feat,
+          published_at:pub?new Date().toISOString():null,
+          created_by:user.id
+        }]);
+        
+        // Clear form
+        document.getElementById('bt').value='';document.getElementById('bcat').value='';
+        document.getElementById('bexc').value='';document.getElementById('bc').value='';
+        if(document.getElementById('btag'))document.getElementById('btag').value='';
+        document.getElementById('bp').checked=false;document.getElementById('bfeat').checked=false;
+        removeCover();clearGallery();
+        
+        status.textContent='✅ Published successfully!';
+        setTimeout(()=>status.textContent='',3000);
+        load();
+        
+      }catch(err){
+        console.error(err);
+        alert('Save failed: '+err.message);
+        status.textContent='❌ Error occurred';
+      }finally{
+        saveBtn.disabled=false;
+      }
+    }
+
+    // ===== LOAD & DISPLAY POSTS =====
+    async function load(){
+      const {data}=await sb.from('blog_posts').select('*').order('created_at',{ascending:false});
+      document.getElementById('list').innerHTML=data.map((p, index)=>`
+        <div class="post" style="animation-delay: ${index * 0.05}s">
+          <img src="${p.cover_url||'https://via.placeholder.com/120x90?text=IETD'}" alt="">
+          <div style="flex:1">
+            <h3>${p.title}</h3>
+            <div class="meta">
+              <span style="background:#e0e7ff;color:#3730a3;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;">${p.category||'Uncategorized'}</span>
+              <span style="display:flex;align-items:center;gap:4px;">🕒 ${p.published_at?new Date(p.published_at).toLocaleDateString():'Draft'}</span>
+              <span style="display:flex;align-items:center;gap:4px;">${p.is_published?'🟢 Live':'🟡 Draft'}</span>
+            </div>
+            <div class="tags">${(p.tags||[]).slice(0,4).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+            <p style="margin-top:10px">${p.excerpt||p.content.substring(0,120)}${(p.excerpt||p.content).length>120?'...':''}</p>
+            ${p.gallery_images?.length?`<div style="margin-top:12px;display:flex;gap:6px;align-items:center;">${p.gallery_images.slice(0,3).map(url=>`<img src="${url}" style="width:48px;height:36px;object-fit:cover;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">`).join('')}<span style="font-size:12px;color:#64748b;font-weight:600;margin-left:4px;">+${Math.max(0,p.gallery_images.length-3)} more</span></div>`:''}
+            <div style="margin-top:16px;display:flex;gap:8px">
+              <button class="btn-tog btn-sm" onclick="togPub('${p.id}',${!p.is_published})">${p.is_published?'Unpublish':'Publish'}</button>
+              <button class="btn-del btn-sm" onclick="delB('${p.id}')">Delete</button>
+            </div>
+          </div>
+        </div>`).join('') || '<div style="text-align:center; padding: 4rem 2rem; background: #fff; border-radius: 12px; border: 1px dashed #cbd5e1;"><span style="font-size: 32px; display: block; margin-bottom: 1rem;">📝</span><p style="color:#64748b;font-size:15px;font-weight:500;">No articles published yet. Create the first IETD insight above.</p></div>';
+    }
+
+    async function togPub(id,s){await sb.from('blog_posts').update({is_published:s}).eq('id',id);load();}
+    async function delB(id){if(!confirm('Are you sure you want to completely remove this article?'))return;await sb.from('blog_posts').delete().eq('id',id);load();}
+    async function logout(){await sb.auth.signOut();window.location.href='login.html';}
+  </script>
+</body>
+</html>
